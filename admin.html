@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — LMS</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <div id="actionModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-lg font-semibold">Review Leave Request</h3>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalDetails" class="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 mb-4 space-y-1"></div>
+      <label for="modalRemarks" class="block text-sm font-medium mb-1.5">Admin Remarks</label>
+      <input id="modalRemarks" type="text" placeholder="Enter remarks..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-5" />
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button id="confirmModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base tracking-tight truncate">LMS</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">Admin</span>
+          </div>
+          <p id="welcomeUserText" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="darkBtn" type="button" title="Toggle Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <span class="dark-icon text-sm leading-none">🌙</span>
+        </button>
+        <button id="logoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition shadow-sm">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 fade-in">
+    <section id="adminKpiRow" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></section>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div class="flex items-center gap-2">
+        <button id="tabRequestsBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-blue-600 text-white transition">Leave Requests</button>
+        <button id="tabBalanceBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Employee Leave Balance</button>
+        <button id="tabEmployeesBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Employee Records</button>
+      </div>
+      <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Export Report (CSV)</span>
+      </button>
+    </div>
+
+    <section id="adminRequestsPanel" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 class="text-base font-semibold">Manage Leave Requests</h3>
+        <div class="flex items-center gap-2">
+          <select id="adminStatusFilter" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium focus:outline-none">
+            <option value="PENDING">Pending Only</option>
+            <option value="ALL">All Requests</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+          <button id="loadLeavesBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Load Leaves</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <th class="py-2.5 pr-3">ID</th>
+              <th class="py-2.5 px-3">User</th>
+              <th class="py-2.5 px-3">Type</th>
+              <th class="py-2.5 px-3">Dates</th>
+              <th class="py-2.5 px-3">Days</th>
+              <th class="py-2.5 px-3">Reason</th>
+              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 pl-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminLeavesBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="adminBalancePanel" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="flex-1 max-w-md">
+          <label for="empUsernameInput" class="block text-sm font-medium mb-1.5">Employee Leave Balance</label>
+          <div class="flex gap-2">
+            <input id="empUsernameInput" type="text" list="employeeUsernamesList" value="devesh" placeholder="Enter username" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <datalist id="employeeUsernamesList"></datalist>
+            <button id="loadBalanceBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition shrink-0">
+              Load Balance
+            </button>
+          </div>
+        </div>
+        <div id="balanceSummaryText" class="text-sm text-slate-600 dark:text-slate-300"></div>
+      </div>
+
+      <div class="relative h-72 w-full pt-2">
+        <canvas id="balanceChart"></canvas>
+      </div>
+    </section>
+
+    <section id="adminEmployeesPanel" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <h3 class="text-base font-semibold mb-4">Employee Directory &amp; Leave Balances</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <th class="py-2.5 pr-3">Username</th>
+              <th class="py-2.5 px-3">Full Name</th>
+              <th class="py-2.5 px-3">Email</th>
+              <th class="py-2.5 px-3">Casual (Used/Total)</th>
+              <th class="py-2.5 px-3">Sick (Used/Total)</th>
+              <th class="py-2.5 pl-3">Annual (Used/Total)</th>
+            </tr>
+          </thead>
+          <tbody id="adminEmployeesBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    const currentUser = getCurrentUser();
+    if (!currentUser || currentUser.role !== 'ROLE_ADMIN') {
+      window.location.href = 'login.html';
+    }
+
+    document.getElementById('welcomeUserText').textContent = `${currentUser.fullName} (@${currentUser.username})`;
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    let activeTab = 'requests';
+    let balanceChartInstance = null;
+    let pendingAction = null;
+
+    initDarkToggle('darkBtn', () => {
+      if (activeTab === 'balance') renderBalanceChart();
+    });
+
+    function renderAdmin() {
+      const appState = getAppState();
+      const employees = appState.users.filter(u => u.role === 'ROLE_EMPLOYEE');
+      const pending = appState.leaveRequests.filter(r => r.status === 'PENDING').length;
+      const approved = appState.leaveRequests.filter(r => r.status === 'APPROVED').length;
+      const rejected = appState.leaveRequests.filter(r => r.status === 'REJECTED').length;
+
+      document.getElementById('adminKpiRow').innerHTML = [
+        { label: 'Employees', val: employees.length, color: 'text-blue-600 dark:text-blue-400' },
+        { label: 'Pending Requests', val: pending, color: 'text-amber-600 dark:text-amber-400' },
+        { label: 'Approved', val: approved, color: 'text-emerald-600 dark:text-emerald-400' },
+        { label: 'Rejected', val: rejected, color: 'text-rose-600 dark:text-rose-400' }
+      ].map(k => `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">${k.label}</p>
+          <p class="text-2xl font-bold mt-1 ${k.color}">${k.val}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('employeeUsernamesList').innerHTML = employees
+        .map(e => `<option value="${escapeHtml(e.username)}">${escapeHtml(e.fullName)}</option>`).join('');
+
+      renderLeaves();
+      renderEmployees();
+      if (activeTab === 'balance') renderBalanceChart();
+    }
+
+    function renderLeaves() {
+      const appState = getAppState();
+      const filter = document.getElementById('adminStatusFilter').value;
+      const list = appState.leaveRequests
+        .filter(r => filter === 'ALL' || r.status === filter)
+        .slice()
+        .sort((a, b) => b.id - a.id);
+
+      const tbody = document.getElementById('adminLeavesBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500 dark:text-slate-400">No leave requests match this filter.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+          <td class="py-3 pr-3 font-mono text-xs text-slate-500">#${r.id}</td>
+          <td class="py-3 px-3 font-medium">${escapeHtml(r.username)}</td>
+          <td class="py-3 px-3">${escapeHtml(r.leaveType)}</td>
+          <td class="py-3 px-3 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">${escapeHtml(r.startDate)} → ${escapeHtml(r.endDate)}</td>
+          <td class="py-3 px-3">${r.totalDays}</td>
+          <td class="py-3 px-3 max-w-[180px] truncate" title="${escapeHtml(r.reason)}">${escapeHtml(r.reason)}</td>
+          <td class="py-3 px-3">${statusBadge(r.status)}</td>
+          <td class="py-3 pl-3 text-right whitespace-nowrap">
+            ${r.status === 'PENDING' ? `
+              <button data-action="approve" data-id="${r.id}" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium mr-1.5 transition">Approve</button>
+              <button data-action="reject" data-id="${r.id}" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition">Reject</button>
+            ` : `<span class="text-xs text-slate-400">${escapeHtml(r.remarks || '-')}</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderEmployees() {
+      const appState = getAppState();
+      const employees = appState.users.filter(u => u.role === 'ROLE_EMPLOYEE');
+      document.getElementById('adminEmployeesBody').innerHTML = employees.map(e => {
+        const b = appState.balances[e.username] || { casualTotal: 10, casualUsed: 0, sickTotal: 8, sickUsed: 0, annualTotal: 15, annualUsed: 0 };
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <td class="py-3 pr-3 font-medium">@${escapeHtml(e.username)}</td>
+            <td class="py-3 px-3">${escapeHtml(e.fullName)}</td>
+            <td class="py-3 px-3 text-slate-500 dark:text-slate-400">${escapeHtml(e.email)}</td>
+            <td class="py-3 px-3">${b.casualUsed} / ${b.casualTotal}</td>
+            <td class="py-3 px-3">${b.sickUsed} / ${b.sickTotal}</td>
+            <td class="py-3 pl-3">${b.annualUsed} / ${b.annualTotal}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderBalanceChart() {
+      const appState = getAppState();
+      const username = document.getElementById('empUsernameInput').value.trim().toLowerCase();
+      const user = appState.users.find(u => u.username.toLowerCase() === username && u.role === 'ROLE_EMPLOYEE');
+      const summaryEl = document.getElementById('balanceSummaryText');
+
+      if (!user) {
+        summaryEl.innerHTML = `<span class="text-rose-600 dark:text-rose-400 font-medium">Employee "${escapeHtml(username)}" not found.</span>`;
+        if (balanceChartInstance) { balanceChartInstance.destroy(); balanceChartInstance = null; }
+        return;
+      }
+
+      const b = appState.balances[user.username] || { casualTotal: 10, casualUsed: 0, sickTotal: 8, sickUsed: 0, annualTotal: 15, annualUsed: 0 };
+      summaryEl.innerHTML = `Showing balance for <span class="font-semibold">${escapeHtml(user.fullName)}</span> (@${escapeHtml(user.username)})`;
+
+      const ctx = document.getElementById('balanceChart').getContext('2d');
+      if (balanceChartInstance) balanceChartInstance.destroy();
+
+      const isDark = safeGetStorage('lms_dark') === 'true';
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
+
+      balanceChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Casual', 'Sick', 'Annual'],
+          datasets: [
+            { label: 'Used', data: [b.casualUsed, b.sickUsed, b.annualUsed], backgroundColor: 'rgba(59, 130, 246, 0.75)', borderColor: 'rgb(59, 130, 246)', borderWidth: 1, borderRadius: 6 },
+            { label: 'Remaining', data: [Math.max(0, b.casualTotal - b.casualUsed), Math.max(0, b.sickTotal - b.sickUsed), Math.max(0, b.annualTotal - b.annualUsed)], backgroundColor: 'rgba(244, 63, 94, 0.65)', borderColor: 'rgb(244, 63, 94)', borderWidth: 1, borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+            y: { beginAtZero: true, suggestedMax: 16, ticks: { stepSize: 2, color: tickColor }, grid: { color: gridColor } }
+          },
+          plugins: { legend: { labels: { color: tickColor } } }
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const map = { requests: ['tabRequestsBtn', 'adminRequestsPanel'], balance: ['tabBalanceBtn', 'adminBalancePanel'], employees: ['tabEmployeesBtn', 'adminEmployeesPanel'] };
+      Object.entries(map).forEach(([k, [btnId, panelId]]) => {
+        const btn = document.getElementById(btnId);
+        const panel = document.getElementById(panelId);
+        if (k === tab) {
+          btn.className = 'px-4 py-2 rounded-xl text-sm font-medium bg-blue-600 text-white transition';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl text-sm font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+          panel.classList.add('hidden');
+        }
+      });
+      if (tab === 'balance') renderBalanceChart();
+    }
+
+    function openActionModal(id, action) {
+      const appState = getAppState();
+      const req = appState.leaveRequests.find(r => r.id === id);
+      if (!req) return;
+      pendingAction = { id, action };
+      const isApprove = action === 'approve';
+      document.getElementById('modalTitle').textContent = isApprove ? `Approve Leave #${id}` : `Reject Leave #${id}`;
+      document.getElementById('modalDetails').innerHTML = `
+        <div><strong>Employee:</strong> ${escapeHtml(req.username)}</div>
+        <div><strong>Type:</strong> ${escapeHtml(req.leaveType)} (${req.totalDays} days)</div>
+        <div><strong>Dates:</strong> ${escapeHtml(req.startDate)} → ${escapeHtml(req.endDate)}</div>
+        <div><strong>Reason:</strong> ${escapeHtml(req.reason)}</div>
+      `;
+      document.getElementById('modalRemarks').value = isApprove ? 'Approved' : 'Not now';
+      const btn = document.getElementById('confirmModalBtn');
+      btn.textContent = isApprove ? 'Approve Request' : 'Reject Request';
+      btn.className = `px-4 py-2 rounded-xl text-sm font-medium text-white transition ${isApprove ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`;
+      const modal = document.getElementById('actionModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('actionModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingAction = null;
+    }
+
+    document.getElementById('tabRequestsBtn').addEventListener('click', () => switchTab('requests'));
+    document.getElementById('tabBalanceBtn').addEventListener('click', () => switchTab('balance'));
+    document.getElementById('tabEmployeesBtn').addEventListener('click', () => switchTab('employees'));
+    document.getElementById('adminStatusFilter').addEventListener('change', renderLeaves);
+    document.getElementById('loadLeavesBtn').addEventListener('click', () => { renderLeaves(); showToast('Leave requests refreshed', 'info'); });
+    document.getElementById('loadBalanceBtn').addEventListener('click', renderBalanceChart);
+    document.getElementById('empUsernameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderBalanceChart(); } });
+
+    document.getElementById('adminLeavesBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      openActionModal(Number(btn.dataset.id), btn.dataset.action);
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    document.getElementById('confirmModalBtn').addEventListener('click', () => {
+      if (!pendingAction) return;
+      const appState = getAppState();
+      const req = appState.leaveRequests.find(r => r.id === pendingAction.id);
+      if (!req) return closeModal();
+      const remarks = document.getElementById('modalRemarks').value.trim() || '-';
+      if (pendingAction.action === 'approve') {
+        const bal = appState.balances[req.username];
+        if (bal) {
+          if (req.leaveType === 'CASUAL') bal.casualUsed += req.totalDays;
+          else if (req.leaveType === 'SICK') bal.sickUsed += req.totalDays;
+          else if (req.leaveType === 'ANNUAL') bal.annualUsed += req.totalDays;
+        }
+        req.status = 'APPROVED';
+        req.remarks = remarks;
+        showToast(`Leave #${req.id} approved`, 'success');
+      } else {
+        req.status = 'REJECTED';
+        req.remarks = remarks;
+        showToast(`Leave #${req.id} rejected`, 'info');
+      }
+      saveAppState(appState);
+      closeModal();
+      renderAdmin();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const appState = getAppState();
+      const headers = ['ID', 'Username', 'Leave Type', 'Start Date', 'End Date', 'Total Days', 'Reason', 'Status', 'Remarks'];
+      const rows = appState.leaveRequests.map(r => [
+        r.id, r.username, r.leaveType, r.startDate, r.endDate, r.totalDays,
+        `"${String(r.reason).replace(/"/g, '""')}"`, r.status, `"${String(r.remarks || '-').replace(/"/g, '""')}"`
+      ].join(','));
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lms_leave_report.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Leave report exported as CSV', 'success');
+    });
+
+    renderAdmin();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
